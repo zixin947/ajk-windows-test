@@ -1,5 +1,8 @@
 import threading,http.server,uuid
-build()
+taskname=task
+task='release'
+exec(P('../real.py').read_text().split('def ctl')[0])
+task=taskname
 claude=task=='claude'
 prefix=home/'qa-tools'
 run('install','npm.cmd','install','--prefix',prefix,'--no-audit','--no-fund','@anthropic-ai/claude-code' if claude else '@openai/codex')
@@ -98,6 +101,7 @@ if targets:
  run('preview',exe,'clean','--dry-run','--json',*args)
  before=snap('before',[base,root,home/'.claude.json'])
  run('clean',exe,'clean','--yes','--json',*args)
+ run('history',exe,'history','--json')
  after=snap('after',[base,root,home/'.claude.json'])
  print('settings same',not (base/'settings-before').exists() or (base/'settings-before').read_bytes()==(home/'.claude.json').read_bytes())
  print('unexpected',[k for k in before if after.get(k)!=before[k] and not any(P(k).is_relative_to(i['path']) for i in targets)][:8])
