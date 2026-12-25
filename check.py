@@ -38,7 +38,9 @@ cn=base/'ajk 测试 folder'
 root.mkdir()
 cn.mkdir()
 try:
- home=root/'profile'
+ home=base/'ajk-isolated-profile'
+ home.mkdir()
+ created=True
  env=os.environ.copy()
  for key in ['USERPROFILE','HOME','LOCALAPPDATA','APPDATA','TEMP','TMP']:
   p=home if key in ['USERPROFILE','HOME'] else home/key
@@ -75,6 +77,17 @@ try:
  for i in range(2):
   with cf.ThreadPoolExecutor(2) as pool:
    list(pool.map(lambda s:invoke(s,'parallel'+str(i),'./ajk.exe scan --json --root "'+str(root)+'"'),['ps','bash']))
+ for j in range(2):
+  args=['./ajk.exe','scan','--root',str(root),'--json']
+  pair=[sp.Popen(args,env=env,stdout=sp.PIPE,stderr=sp.PIPE) for _ in range(2)]
+  print('overlap',j,[p.poll() for p in pair])
+  for i,p in enumerate(pair):
+   stdout,stderr=p.communicate(timeout=60)
+   name='pair%d%d'%(j,i)
+   (out/(name+'.out')).write_bytes(stdout)
+   (out/(name+'.err')).write_bytes(stderr)
+   (out/(name+'.json')).write_text(json.dumps([args,p.returncode]))
+   assert p.returncode==0 and json.loads(stdout)['totalBytes']==3145728
  print('profile files',[str(p.relative_to(home)) for p in home.rglob('*') if p.is_file()])
  print('locks',[str(p) for r in [root,cn] for p in r.rglob('*lock*')])
  for p,n in expected.items():assert (Path(p)/'data.bin').stat().st_size==n
@@ -103,4 +116,4 @@ try:
   assert json.loads((out/(shell+'empty.out')).read_text(encoding='utf8'))['totalBytes']==0
   assert json.loads((out/(shell+'invalid.json')).read_text())[1]==2
 finally:
- for d in [cn,root]:shutil.rmtree(d)
+ for d in [cn,root]+([home] if locals().get('created') else []):shutil.rmtree(d)
