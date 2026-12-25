@@ -12,12 +12,14 @@ class Service(http.server.BaseHTTPRequestHandler):
   global turn
   x=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
   names=[i.get('name') for i in x.get('tools',[])]
-  print(self.path,names[:20])
+  print(self.path.split('?')[0],names[:30])
   tools=plan if names else []
   i=turn
   if names:turn+=1
   use=i<len(tools)
-  if use:name,args=tools[i]
+  if use:
+   name,args=tools[i]
+   if not claude and 'shell_command' not in names and 'exec_command' in names:name,args='exec_command',dict(cmd=args['command'])
   uid=uuid.uuid4().hex[:12]
   msg='fixture complete'
   events=[]
@@ -63,7 +65,7 @@ def agent(n,resume=False):
  plan=[] if resume else ([('Read',dict(file_path=str(p/'package.json'))),('Write',dict(file_path=path,content='one')),('Edit',dict(file_path=path,old_string='one',new_string='two')),('Write',dict(file_path=ext,content='outside')),('Bash',dict(command='node --check index.js'))] if claude else [('shell_command',dict(command=c)) for c in commands])
  args=['-p','--dangerously-skip-permissions','--add-dir',str(outside),'--output-format','json']+(['--resume',sid] if resume else ['--session-id',sid])+['Exercise the fixture'] if claude else ['exec']+(['resume'] if resume else [])+['--dangerously-bypass-approvals-and-sandbox','--json']+([sid] if resume else [])+['Exercise the fixture']
  try:
-  r=sp.run([cli,*args],env=env,cwd=p,capture_output=True,timeout=120)
+  r=sp.run([cli,*args],env=env,cwd=p,capture_output=True,timeout=65)
   txt=r.stdout.decode(errors='replace')
   err=r.stderr.decode(errors='replace').replace('fake-local-only','[dummy]')
   save(n,dict(args=args,code=r.returncode,requests=turn,completed='fixture complete' in txt,error=err[-700:] if r.returncode else '',edited=(p/'note.txt').exists() and (p/'note.txt').read_text().strip()=='two',outside=P(ext).exists()))
@@ -76,7 +78,8 @@ for n in ['one','two']:
  p=base/n
  run(n+'Clone','git','clone','--depth','1','-q','-b','v6.2.1','https://github.com/chalk/ansi-styles.git',p)
  if not (p/'package.json').exists():continue
- run(n+'Install','npm.cmd','install','--ignore-scripts','--no-audit','--no-fund',cwd=p)
+ run(n+'Install','npm.cmd','install','--prefix',p/'fixture','--ignore-scripts','--no-audit','--no-fund','is-number@7',cwd=p)
+ if (p/'fixture/node_modules').exists():(p/'fixture/node_modules').rename(p/'node_modules')
  sid=str(uuid.uuid4());ids[n]=agent(n)
 def records():
  for f in root.rglob('*.jsonl'):
@@ -86,12 +89,14 @@ records()
 for j in range(2):run('scan'+str(j),exe,'scan','--json')
 r=json.loads((out/'scan0.json').read_text())['stdout']
 targets=[i for i in json.loads(r)['items'] if i['kind']=='dependency' and P(i['path']).parent.parent==base and P(i['path']).name=='node_modules']
+if (home/'.claude.json').is_file():shutil.copy(home/'.claude.json',base/'settings-before')
 if targets:
  args=[a for i in targets for a in ['--id',i['id']]]
  run('preview',exe,'clean','--dry-run','--json',*args)
  before=snap('before',[base,root,home/'.claude.json'])
  run('clean',exe,'clean','--yes','--json',*args)
  after=snap('after',[base,root,home/'.claude.json'])
+ print('settings same',not (base/'settings-before').exists() or (base/'settings-before').read_bytes()==(home/'.claude.json').read_bytes())
  print('unexpected',[k for k in before if after.get(k)!=before[k] and not any(P(k).is_relative_to(i['path']) for i in targets)][:8])
 for n,sid in ids.items():
  p=base/n;agent(n+'Resume',True)
