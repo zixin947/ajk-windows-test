@@ -111,4 +111,5 @@ if task=='sessions':sessions()
 elif task=='screen':
  build(True);project(base/'Preview',50000);record(1,base/'Preview')
  run('window','pwsh','-NoProfile','-File','../screen.ps1',exe,out)
+elif task in ['claude','codex']:exec(P('../agents.py').read_text(encoding='utf8'))
 else:exec(P('../real.py').read_text(encoding='utf8'))
