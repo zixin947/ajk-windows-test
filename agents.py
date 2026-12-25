@@ -61,11 +61,12 @@ def agent(n,resume=False):
  turn=0
  path=str(p/'note.txt')
  ext=str(outside/(n+'.txt'))
- commands=['Get-Content package.json','Set-Content note.txt one','Set-Content note.txt two',"Set-Content '"+ext+"' outside",'node --check index.js']
- plan=[] if resume else ([('Read',dict(file_path=str(p/'package.json'))),('Write',dict(file_path=path,content='one')),('Edit',dict(file_path=path,old_string='one',new_string='two')),('Write',dict(file_path=ext,content='outside')),('Bash',dict(command='node --check index.js'))] if claude else [('shell_command',dict(command=c)) for c in commands])
+ cmd="""npm.cmd install --prefix fixture --ignore-scripts --no-audit --no-fund is-number@7 && node --check index.js && node -e "require('fs').writeFileSync('build-ok','ok')" """
+ commands=['Get-Content package.json','Set-Content note.txt one','Set-Content note.txt two',"Set-Content '"+ext+"' outside",cmd]
+ plan=[] if resume else ([('Read',dict(file_path=str(p/'package.json'))),('Write',dict(file_path=path,content='one')),('Edit',dict(file_path=path,old_string='one',new_string='two')),('Write',dict(file_path=ext,content='outside')),('Bash',dict(command=cmd))] if claude else [('shell_command',dict(command=c)) for c in commands])
  args=['-p','--dangerously-skip-permissions','--add-dir',str(outside),'--output-format','json']+(['--resume',sid] if resume else ['--session-id',sid])+['Exercise the fixture'] if claude else ['exec']+(['resume'] if resume else [])+['--dangerously-bypass-approvals-and-sandbox','--json']+([sid] if resume else [])+['Exercise the fixture']
  try:
-  r=sp.run([cli,*args],env=env,cwd=p,capture_output=True,timeout=65)
+  r=sp.run([cli,*args],env=env,cwd=p,capture_output=True,timeout=95)
   txt=r.stdout.decode(errors='replace')
   err=r.stderr.decode(errors='replace').replace('fake-local-only','[dummy]')
   save(n,dict(args=args,code=r.returncode,requests=turn,completed='fixture complete' in txt,error=err[-700:] if r.returncode else '',edited=(p/'note.txt').exists() and (p/'note.txt').read_text().strip()=='two',outside=P(ext).exists()))
@@ -78,9 +79,11 @@ for n in ['one','two']:
  p=base/n
  run(n+'Clone','git','clone','--depth','1','-q','-b','v6.2.1','https://github.com/chalk/ansi-styles.git',p)
  if not (p/'package.json').exists():continue
- run(n+'Install','npm.cmd','install','--prefix',p/'fixture','--ignore-scripts','--no-audit','--no-fund','is-number@7',cwd=p)
+ write(p/'fixture/package.json',b'{"name":"small","version":"1.0.0"}')
+ sid=str(uuid.uuid4());ids[n]=agent(n);print('built',n,(p/'build-ok').exists())
  if (p/'fixture/node_modules').exists():(p/'fixture/node_modules').rename(p/'node_modules')
- sid=str(uuid.uuid4());ids[n]=agent(n)
+ else:run(n+'fallback','npm.cmd','install','--prefix',p/'fixture','--ignore-scripts','--no-audit','--no-fund','is-number@7',cwd=p)
+ if (p/'fixture/node_modules').exists():(p/'fixture/node_modules').rename(p/'node_modules')
 def records():
  for f in root.rglob('*.jsonl'):
   with f.open('rb') as h:
