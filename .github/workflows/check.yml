@@ -8,7 +8,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, windows-11-arm]
-        task: [smoke]
+        task: [sessions, screen]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     env:
@@ -48,7 +48,7 @@ jobs:
           cache: false
       - shell: pwsh
         run: |
-          python -X utf8 check.py ${{ matrix.task }} *> evidence/runner.txt
+          python -X utf8 probe.py ${{ matrix.task }} *> evidence/runner.txt
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@v4
         if: always()
