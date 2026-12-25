@@ -92,4 +92,5 @@ def recovery():
 if task=='projects':projects()
 elif task=='recovery':recovery()
 elif task in ['facts','oldfacts','trees']:exec(P('../facts.py').read_text())
+elif task=='extra':exec(P('../extra.py').read_text())
 else:cases()
