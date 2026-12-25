@@ -83,6 +83,24 @@ try:
    data=json.loads(f.read_text(encoding='utf-8-sig'))
    got={i['path']:i['size']['bytes'] for i in data['items'] or []}
    print(f.name,got)
-   assert got and all(expected.get(k)==n for k,n in got.items())
+   index=1 if '1json' in f.name else 2 if '2json' in f.name else 0
+   want=([3145728],[3145729,3145730],[3145730])[index]
+   assert sorted(got.values())==want and data['totalBytes']==sum(want)
+   assert all(any(os.path.samefile(k,p) and n==v for p,v in expected.items()) for k,n in got.items())
+ for key,size in [('USERPROFILE',111),('LOCALAPPDATA',222),('APPDATA',333),('TEMP',444)]:
+  p=Path(env[key])/'code'/'sample'
+  (p/'node_modules').mkdir(parents=True)
+  (p/'package.json').write_text('{}')
+  (p/'node_modules'/'x').write_bytes(b'x'*size)
+ env['HOME']=str(home/'other')
+ for shell in ['ps','bash']:
+  for j in range(2):
+   code,text=invoke(shell,'profile'+str(j),'./ajk.exe scan --json')
+   print(shell,'profile',code,json.loads(text)['totalBytes'])
+ for shell in ['ps','bash']:
+  for j in range(2):
+   assert json.loads((out/(shell+'profile'+str(j)+'.out')).read_text(encoding='utf8'))['totalBytes']==111
+  assert json.loads((out/(shell+'empty.out')).read_text(encoding='utf8'))['totalBytes']==0
+  assert json.loads((out/(shell+'invalid.json')).read_text())[1]==2
 finally:
  for d in [cn,root]:shutil.rmtree(d)
