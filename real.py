@@ -1,5 +1,5 @@
 import zipfile,tarfile,stat
-if task in ['release','portable']:
+if task in ['release','portable','oldfacts']:
  arch='arm64' if os.environ['RUNNER_ARCH']=='ARM64' else 'amd64'
  name='AJK-windows.zip' if task=='portable' else 'ajk-windows-'+arch+'.tar.gz'
  for target in ['SHA256SUMS',name]:
@@ -91,4 +91,5 @@ def recovery():
  print('locks',list((home/'.local/state/ajk').glob('*lock*')))
 if task=='projects':projects()
 elif task=='recovery':recovery()
+elif task in ['facts','oldfacts','trees']:exec(P('../facts.py').read_text())
 else:cases()
