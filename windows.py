@@ -17,7 +17,7 @@ def save(n,x):
  (out/(n+'.json')).write_text(json.dumps(x,ensure_ascii=False,indent=1),encoding='utf8')
 def run(n,*a,cwd=None,env=None):
  a=list(map(str,a));t=time.monotonic()
- r=sp.run(a,capture_output=True,cwd=cwd,env=env,timeout=300)
+ r=sp.run(a,capture_output=True,cwd=cwd,env=env,timeout=1000)
  text=r.stdout.decode('utf8','replace')
  save(n,dict(cmd=a,code=r.returncode,seconds=round(time.monotonic()-t,3),stdout=text,stderr=r.stderr.decode('utf8','replace')))
  print(n,r.returncode)

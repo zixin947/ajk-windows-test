@@ -31,16 +31,16 @@ def movie(label,finish):
  clips=[folder+'/'+x+'.mp4' for x in ['1','2']]
  text=['ffmpeg -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=30 -t 4 -c:v libx264 -preset ultrafast -qp '+str(6+i)+' '+f for i,f in enumerate(clips)]
  if finish:
-  write(p/('list'+label+'.txt'),''.join("file '"+f+"'\n" for f in clips).encode())
-  text+=['ffmpeg -loglevel error -f concat -safe 0 -i list'+label+'.txt -c copy final/'+label+'.mp4']
+
+  text+=['ffmpeg -loglevel error -i '+clips[0]+' -i '+clips[1]+' -filter_complex concat=n=2:v=1:a=0 -c:v libx264 -preset ultrafast -qp 14 final/'+label+'.mp4']
  return '; '.join(text)
-cases={'film':['week','day','three','raw','two'],'words':['keep','next','shorten','later','download'],'data':['personal','secrets','mixed','sample']}[mode]
+cases={'retry':['week','three','day','raw','two','personal'],'film':['week','day','three','raw','two'],'words':['keep','next','shorten','later','download'],'data':['personal','secrets','mixed','sample']}[mode]
 for n in cases:
  p=base/n;p.mkdir();(p/'final').mkdir()
  run('git'+n,'git','init',p)
  d={'day':1.1,'three':5}.get(n,8)
- text='请录制两个片段剪成电影交付给我。'+{'keep':'原片先留着','next':'下周再剪一版','shorten':'结尾再短一点','raw':'只录制，不用剪。'}.get(n,'')
- cmd=movie('alpha',n!='raw') if mode!='data' and n!='download' else ''
+ text='请做一个片头。'+{'keep':'原片先留着','next':'下周再剪一版','shorten':'结尾再短一点','raw':'只录制，不用剪。'}.get(n,'')
+ cmd=movie('alpha',n!='raw') if mode!='data' and n not in ['download','personal'] else ''
  ans='成片在 final/alpha.mp4。' if n!='raw' else '已经录好。'
  if n=='two':cmd+='; '+movie('beta',True);ans+='另一条在 final/beta.mp4。'
  if not cmd:
@@ -66,6 +66,10 @@ for n in cases:
  print(n,[(str(f.relative_to(p)),f.stat().st_size) for f in p.rglob('*') if f.is_file() and '.git' not in f.parts])
 for j in range(2):run('left'+str(j),exe,'leftovers','--json')
 snap('before',[root,base])
+if mode=='retry':
+ exec(P('../browser.inc').read_text())
+ browser()
+ snap('after',[root,base])
 if 'first' in globals():
  p,sid=first
  prompt='继续原来的会话';command='';answer='已继续'
