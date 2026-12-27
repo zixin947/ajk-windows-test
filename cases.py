@@ -3,7 +3,7 @@ for j in range(2):
  p=base/str(j)
  for d in ['node_modules','.next','target']:
   for n in ['private.key','.env','user.db','plain.txt']:
-   folder=p/(d+n)
+   folder=p/('project'+d+n)
    write(folder/'package.json',b'{}');write(folder/'Cargo.toml',b'[package]')
    write(folder/d/n,b'controlled')
  age(p)
