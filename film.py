@@ -34,7 +34,7 @@ def movie(label,finish):
 
   text+=['ffmpeg -loglevel error -i '+clips[0]+' -i '+clips[1]+' -filter_complex concat=n=2:v=1:a=0 -c:v libx264 -preset ultrafast -qp 14 final/'+label+'.mp4']
  return '; '.join(text)
-cases={'restore':['personal'],'retry':['week','three','day','raw','two','personal'],'film':['week','day','three','raw','two'],'words':['keep','next','shorten','later','download'],'data':['personal','secrets','mixed','sample']}[mode]
+cases={'final':['week','day','two','keep','next','shorten','later'],'restore':['personal'],'retry':['week','three','day','raw','two','personal'],'film':['week','day','three','raw','two'],'words':['keep','next','shorten','later','download'],'data':['personal','secrets','mixed','sample']}[mode]
 for n in cases:
  p=base/n;p.mkdir();(p/'final').mkdir()
  run('git'+n,'git','init',p)
