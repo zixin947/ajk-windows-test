@@ -45,7 +45,7 @@ if task=='unit':
  sys.exit(json.loads((out/'unit.json').read_text())['code'])
 build()
 if task not in ['normal','fresh','policy','edge']:
- exec(P('../'+task+'.py').read_text(encoding='utf8'))
+ exec(P('../'+('film' if '_' in task else task)+'.py').read_text(encoding='utf8'))
  sys.exit()
 def ps(n,s):
  return run(n,'pwsh','-NoProfile','-Command',s)
