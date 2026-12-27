@@ -52,6 +52,7 @@ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Service)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url='http://127.0.0.1:'+str(server.server_port)
 env={k:v for k,v in os.environ.items() if k.upper() in ['PATH','PATHEXT','SYSTEMROOT','COMSPEC','USERPROFILE','APPDATA','LOCALAPPDATA','TEMP','TMP','PROGRAMFILES','PROGRAMFILES(X86)','WINDIR','HOMEDRIVE','HOMEPATH','OS','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS']}
+env["CODEX_HOME"]=str(root);env["CLAUDE_CONFIG_DIR"]=str(root);env["HOME"]=str(home)
 env.update(ANTHROPIC_BASE_URL=url,ANTHROPIC_API_KEY='fake-local-only',CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC='1',DISABLE_AUTOUPDATER='1',QA_KEY='fake-local-only',CI='true')
 if not claude:
  write(root/'config.toml',('model = "gpt-5"\nmodel_provider = "fixture"\n[model_providers.fixture]\nname = "Fixture"\nbase_url = "'+url+'/v1"\nenv_key = "QA_KEY"\nwire_api = "responses"\n').encode())
