@@ -8,7 +8,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, windows-11-arm]
-        task: [claude, codex]
+        task: [fresh, policy, normal, unit]
+        rev: [7a7632d428d68deae3cf76ae154d0a5d6f862a7e, 3f45c8c5929b2a01dd316ec1e4474102fd830bd2]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     env:
@@ -21,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: zixin947/ajk
-          ref: f19df823d31fcc5977b698db621adea992837632
+          ref: ${{ matrix.rev }}
           path: src
           persist-credentials: false
       - id: env
@@ -33,7 +34,7 @@ jobs:
           "LongPathsEnabled=$((Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem).LongPathsEnabled)" >> evidence/env.txt
           $sha = git -C src rev-parse HEAD
           "git rev-parse HEAD $sha exit=$LASTEXITCODE" >> evidence/env.txt
-          if ($sha -ne 'f19df823d31fcc5977b698db621adea992837632') {throw 'wrong revision'}
+          if ($sha -ne '${{ matrix.rev }}') {throw 'wrong revision'}
           $ok = $false
           if (Get-Command go -ErrorAction SilentlyContinue) {
             $g = go version
@@ -48,10 +49,10 @@ jobs:
           cache: false
       - shell: pwsh
         run: |
-          python -X utf8 probe.py ${{ matrix.task }} *> evidence/runner.txt
+          python -X utf8 windows.py ${{ matrix.task }} *> evidence/runner.txt
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.os }}-${{ matrix.task }}
+          name: ${{ matrix.os }}-${{ matrix.rev }}-${{ matrix.task }}
           path: evidence/
