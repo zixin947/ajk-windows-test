@@ -34,7 +34,7 @@ def movie(label,finish):
 
   text+=['ffmpeg -loglevel error -i '+clips[0]+' -i '+clips[1]+' -filter_complex concat=n=2:v=1:a=0 -c:v libx264 -preset ultrafast -qp 14 final/'+label+'.mp4']
  return '; '.join(text)
-cases={'retry':['week','three','day','raw','two','personal'],'film':['week','day','three','raw','two'],'words':['keep','next','shorten','later','download'],'data':['personal','secrets','mixed','sample']}[mode]
+cases={'restore':['personal'],'retry':['week','three','day','raw','two','personal'],'film':['week','day','three','raw','two'],'words':['keep','next','shorten','later','download'],'data':['personal','secrets','mixed','sample']}[mode]
 for n in cases:
  p=base/n;p.mkdir();(p/'final').mkdir()
  run('git'+n,'git','init',p)
@@ -66,10 +66,12 @@ for n in cases:
  print(n,[(str(f.relative_to(p)),f.stat().st_size) for f in p.rglob('*') if f.is_file() and '.git' not in f.parts])
 for j in range(2):run('left'+str(j),exe,'leftovers','--json')
 snap('before',[root,base])
-if mode=='retry':
+if mode in ['retry','restore']:
  exec(P('../browser.inc').read_text())
  browser()
  snap('after',[root,base])
+ ps('restore',"""$s=New-Object -ComObject Shell.Application;$b=$s.Namespace(10);foreach($i in $b.Items()){if ($i.Name -eq 'temp' -and $b.GetDetailsOf($i,1) -like '*fixtures*personal'){ $i.Name;$s.Namespace($b.GetDetailsOf($i,1)).MoveHere($i,20);Start-Sleep 2}}""")
+ snap('restored',[root,base])
 if 'first' in globals():
  p,sid=first
  prompt='继续原来的会话';command='';answer='已继续'

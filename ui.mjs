@@ -14,8 +14,10 @@ async function click(s){
  for(let type of ['mousePressed','mouseReleased'])await rpc('Input.dispatchMouseEvent',{type,...xy,button:'left',clickCount:1})
  await wait(800)
 }
-for(let i=0;i<45;i++){if(await ev('!!document.querySelector(".left-head input, [data-row=left] input")'))break;await wait(1000)}
+for(let i=0;i<8;i++){if(await ev('!!document.querySelector(".left-head input, [data-row=left] input")'))break;await wait(1000)}
 await shot('home')
+await click('document.querySelector(".card[data-row=junk] .group-row input")')
+await shot('whole')
 for(let i=0;i<4;i++){
  let s='document.querySelector(".card .group-head[aria-expanded=false],.left-head button[aria-expanded=false]")'
  if(await ev('!!document.querySelector(".twin input")'))break
