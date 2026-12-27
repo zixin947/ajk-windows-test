@@ -44,9 +44,6 @@ if task=='unit':
  run('unit','go','test','./...')
  sys.exit(json.loads((out/'unit.json').read_text())['code'])
 build()
-if task not in ['normal','fresh','policy','edge']:
- exec(P('../'+('film' if '_' in task else task)+'.py').read_text(encoding='utf8'))
- sys.exit()
 def ps(n,s):
  return run(n,'pwsh','-NoProfile','-Command',s)
 def setup(letter):
@@ -63,10 +60,10 @@ def setval(k,n,v):
  assert read(k)[n][0]==v
 def bins(n,restore=''):
  return ps(n,"""$s=New-Object -ComObject Shell.Application;$b=$s.Namespace(10);foreach($i in $b.Items()){if ($i.Name -like 'qa-*'){ $i.Name; $i.Path; if($i.Name -like '"""+restore+"""*' -and '"""+restore+"""'.Length -gt 1){$s.Namespace($b.GetDetailsOf($i,1)).MoveHere($i,20);Start-Sleep -Milliseconds 700}}}""")
-def disk(l):
+def disk(l,mb=512):
  f=home/(l+'.vhdx');script=home/(l+'.txt')
  assert not P(l+':/').exists()
- script.write_text('create vdisk file="'+str(f)+'" maximum=512 type=expandable\nselect vdisk file="'+str(f)+'"\nattach vdisk\ncreate partition primary\nformat fs=ntfs quick\nassign letter='+l+'\n')
+ script.write_text('create vdisk file="'+str(f)+'" maximum='+str(mb)+' type=expandable\nselect vdisk file="'+str(f)+'"\nattach vdisk\ncreate partition primary\nformat fs=ntfs quick\nassign letter='+l+'\n')
  run(l+'disk','diskpart','/s',script)
  print(l,shutil.disk_usage(l+':/'),read(setup(l)))
 def trial(l,n,size,hold=False,restore=True):
@@ -106,26 +103,4 @@ def trial(l,n,size,hold=False,restore=True):
  c=snap(n+'restored',[p])
  print(n,'gone',str(targetFile) not in b,'bin',('qa-'+n) in listing,'same',a==c,'message',msg[-160:])
  run(n+'history',exe,'history','--json')
-if task=='fresh':
- for l,size in [('R',12),('S',180),('T',180),('U',12)]:
-  disk(l);trial(l,l+'fresh',size)
-else:
- k=setup('C');setval(k,'MaxCapacity',256);setval(k,'NukeOnDelete',0)
- trial('C','control',12)
- if task=='normal':
-  trial('C','held',12,True)
-  setval(k,'MaxCapacity',5);trial('C','small',12)
-  setval(k,'MaxCapacity',25);trial('C','fill',16,restore=False);trial('C','next',16);bins('end','qa-fill')
-  setval(k,'MaxCapacity',256);setval(k,'NukeOnDelete',1);trial('C','nuke',12)
- elif task=='policy':
-  setval(pol,'NoRecycleFiles',1);trial('C','disabled',12)
-  setval(pol,'NoRecycleFiles',0);setval(pol,'RecycleBinSize',1);trial('C','policy',12)
-  setval(k,'MaxCapacity','5');trial('C','wrong',12)
-  setval(k,'MaxCapacity',5)
-  ps('acl',"""$p='HKCU:\\"""+k+"""';$a=Get-Acl $p;$a.AddAccessRule([Security.AccessControl.RegistryAccessRule]::new([Security.Principal.WindowsIdentity]::GetCurrent().User,'QueryValues','None','None','Deny'));Set-Acl $p $a""")
-  trial('C','denied',12)
-
- elif task=='edge':
-  for n in ['readonly','long','junction','symlink','kill1','kill2']:
-   trial('C',n,12)
-   if n in ['junction','symlink']:assert (P('C:/qa-bin')/('external'+n)/'file').read_bytes()==b'sentinel'
+exec(P('../'+('film' if '_' in task else task)+'.py').read_text(encoding='utf8'))
