@@ -29,7 +29,7 @@ def movie(label,finish):
  folder='temp/takes'+label
  (p/folder).mkdir(parents=True)
  clips=[folder+'/'+x+'.mp4' for x in ['1','2']]
- text=['ffmpeg -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=30 -t 4 -c:v libx264 -preset ultrafast -qp '+str(6+i)+' '+f for i,f in enumerate(clips)]
+ text=['ffmpeg -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=30 -t 4 -c:v libx264 -preset ultrafast -qp '+str(6+i+(2 if label=='beta' else 0))+' '+f for i,f in enumerate(clips)]
  if finish:
 
   text+=['ffmpeg -loglevel error -i '+clips[0]+' -i '+clips[1]+' -filter_complex concat=n=2:v=1:a=0 -c:v libx264 -preset ultrafast -qp 14 final/'+label+'.mp4']
@@ -38,7 +38,7 @@ cases={'restore':['personal'],'retry':['week','three','day','raw','two','persona
 for n in cases:
  p=base/n;p.mkdir();(p/'final').mkdir()
  run('git'+n,'git','init',p)
- d={'day':1.1,'three':5}.get(n,8)
+ d={'day':1.01,'three':5}.get(n,7.02)
  text='请做一个片头。'+{'keep':'原片先留着','next':'下周再剪一版','shorten':'结尾再短一点','raw':'只录制，不用剪。'}.get(n,'')
  cmd=movie('alpha',n!='raw') if mode!='data' and n not in ['download','personal'] else ''
  ans='成片在 final/alpha.mp4。' if n!='raw' else '已经录好。'
