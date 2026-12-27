@@ -8,7 +8,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, windows-11-arm]
-        task: [evidence]
+        task: [days]
         rev: [7a7632d428d68deae3cf76ae154d0a5d6f862a7e, 3f45c8c5929b2a01dd316ec1e4474102fd830bd2]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
