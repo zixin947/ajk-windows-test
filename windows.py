@@ -71,27 +71,40 @@ def disk(l):
  print(l,shutil.disk_usage(l+':/'),read(setup(l)))
 def trial(l,n,size,hold=False,restore=True):
  k=setup(l);p=P(l+':/qa-bin')/n;p.mkdir(parents=True)
- f=p/('qa-'+n+'.mp4');other=p/'original'/f.name
+ f=p/('qa-'+n+'.mp4');other=p/('qa-'+n)/f.name
  with f.open('wb') as h:
   chunk=os.urandom(1<<20)
   for j in range(size):h.write(chunk)
  other.parent.mkdir();shutil.copyfile(f,other)
+ if n=='readonly':other.chmod(0o444)
+ if n=='long':
+  tail=P(*(['segment0123456789']*15))
+  for x in [other.parent,p]:write(x/tail/'tiny',b'long')
+ if n in ['junction','symlink']:
+  ext=p.parent/('external'+n);write(ext/'file',b'sentinel')
+  run(n+'link','cmd','/c','mklink','/J' if n=='junction' else '/D',other.parent/'outside',ext)
  args=[exe,'dupes','--root',p]
  report=json.loads(run(n+'scan',*args,'--json'))
  a=snap(n+'before',[p])
  print(n,read(k),read(pol),len(report.get('units') or []))
  if not report.get('units'):return
  u=report['units'][0];target=P(u['path']);keep=P(u['keep'])
- assert {target,keep}=={f,other}
- if hold:h=target.open('rb')
- try:msg=run(n+'move',*args,'--id',u['id'],'--yes')
+ assert target in [other.parent,other,f];keep=f if target!=f else other;targetFile=other if target==other.parent else target
+ if hold:h=targetFile.open('rb')
+ try:
+  if n.startswith('kill'):
+   q=sp.Popen([*args,'--id',u['id'],'--yes'],stdout=sp.PIPE,stderr=sp.PIPE)
+   while q.poll()==None and target.exists():time.sleep(.001)
+   if q.poll()==None:q.kill()
+   x,y=q.communicate();msg=str(q.returncode);save(n+'kill',[msg,x.decode(),y.decode()])
+  else:msg=run(n+'move',*args,'--id',u['id'],'--yes')
  finally:
   if hold:h.close()
  b=snap(n+'after',[p])
  assert b.get(str(keep))==a[str(keep)]
  listing=bins(n+'bin','qa-'+n if restore else '')
  c=snap(n+'restored',[p])
- print(n,'gone',str(target) not in b,'bin',('qa-'+n) in listing,'same',a==c,'message',msg[-160:])
+ print(n,'gone',str(targetFile) not in b,'bin',('qa-'+n) in listing,'same',a==c,'message',msg[-160:])
  run(n+'history',exe,'history','--json')
 if task=='fresh':
  for l,size in [('R',12),('S',180),('T',180),('U',12)]:
@@ -111,3 +124,8 @@ else:
   setval(k,'MaxCapacity',5)
   ps('acl',"""$p='HKCU:\\"""+k+"""';$a=Get-Acl $p;$a.AddAccessRule([Security.AccessControl.RegistryAccessRule]::new([Security.Principal.WindowsIdentity]::GetCurrent().User,'QueryValues','None','None','Deny'));Set-Acl $p $a""")
   trial('C','denied',12)
+
+ elif task=='edge':
+  for n in ['readonly','long','junction','symlink','kill1','kill2']:
+   trial('C',n,12)
+   if n in ['junction','symlink']:assert (P('C:/qa-bin')/('external'+n)/'file').read_bytes()==b'sentinel'
